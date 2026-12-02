@@ -16,10 +16,9 @@ Write a three.js scene and render one frame. `lib/studio.js` handles the parts t
 ```bash
 python3 -m pip install playwright pillow numpy
 python3 -m playwright install chromium
-cd SKILL_DIR && npm install        # installs three.js into this folder
 ```
 
-`SKILL_DIR` = this folder. Renders use the real GPU on a Mac. On a GPU-less Linux box they fall back to software WebGL2, which takes about 20 s per 1080² still.
+`SKILL_DIR` = this folder. The first render installs three.js into `~/.cache/claude-image-skills/generate-free-3d/` (needs Node/npm); this folder itself is never written to. Renders use the real GPU on a Mac. On a GPU-less Linux box they fall back to software WebGL2, which takes about 20 s per 1080² still.
 
 ## Workflow
 
@@ -133,7 +132,7 @@ await renderStill(renderer, scene, cam, { frames: 64 });   // sets window.RENDER
 - Keep `renderStill`'s defaults: vignette 0.18 and grain 0.018. Don't add bloom unless something actually glows.
 
 **Assets**
-- If the silhouette needs more than about 3 primitives, lathes or extrusions, consider a CC0 glTF from Poly Haven or the Khronos glTF sample assets, loaded with `GLTFLoader` from `three/addons/loaders/GLTFLoader.js`. Download it into `SKILL_DIR/.work/` and reference it as `/.work/model.glb`.
+- If the silhouette needs more than about 3 primitives, lathes or extrusions, consider a CC0 glTF from Poly Haven or the Khronos glTF sample assets, loaded with `GLTFLoader` from `three/addons/loaders/GLTFLoader.js`. Download it into `~/.cache/claude-image-skills/generate-free-3d/.work/` and reference it as `/.work/model.glb`.
 - Tell the user where the asset came from.
 
 ## Critique checklist (yes/no, looking at the render)
@@ -151,7 +150,7 @@ Stop after 3 passes. Deliver the best result and say what still falls short.
 ## Gotchas
 
 - Page errors print after the render. A timeout means the scene threw before `renderStill` ran.
-- Paths load from `SKILL_DIR`: `/lib/...`, `/node_modules/...`, `/.work/...`.
+- `/lib/...` loads from `SKILL_DIR`; `/node_modules/...` and `/.work/...` load from `~/.cache/claude-image-skills/generate-free-3d/`.
 - Keep shadow-casting lights to 1–2. Each one is re-rendered for every frame.
 - Use `frames: 16` while iterating and 64 for the final render.
 

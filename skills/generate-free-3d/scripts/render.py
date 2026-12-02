@@ -3,11 +3,13 @@
 The page must set `window.RENDER_DONE = true` when the frame is final.
 Usage: python3 render.py page.html out.png --size 1080x1080 [--scale 2]
 """
-import argparse, functools, http.server, os, shutil, sys, threading
+import argparse, http.server, os, shutil, subprocess, sys, threading
 from pathlib import Path
+from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).resolve().parent.parent  # skill dir: served at / (fonts/, node_modules/, lib/)
+ROOT = Path(__file__).resolve().parent.parent  # skill dir (read-only when installed as a plugin): served at /
+WORK = Path.home() / ".cache" / "claude-image-skills" / ROOT.name  # writable: node_modules/ and .work/ live here
 
 ap = argparse.ArgumentParser()
 ap.add_argument("html"); ap.add_argument("out")
@@ -18,12 +20,24 @@ ap.add_argument("--timeout", type=int, default=180, help="seconds to wait for RE
 a = ap.parse_args()
 w, h = map(int, a.size.lower().split("x"))
 
-# Serve over http so ES-module imports work; the page is copied next to the skill's files.
-work = ROOT / ".work"; work.mkdir(exist_ok=True)
+# First run of a skill with npm deps (three.js): install them into the writable cache, not the plugin.
+if (ROOT / "package.json").exists() and not (WORK / "node_modules").exists():
+    WORK.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / "package.json", WORK / "package.json")
+    print("Installing npm dependencies (first run only)...", file=sys.stderr)
+    subprocess.run(["npm", "install", "--no-audit", "--no-fund", "--loglevel=error"], cwd=WORK, check=True)
+
+# Serve over http so ES-module imports work: /node_modules/ and /.work/ from WORK, everything else from the skill.
+work = WORK / ".work"; work.mkdir(parents=True, exist_ok=True)
 page = f"{os.getpid()}.html"  # unique per run so parallel renders don't collide
 shutil.copy(a.html, work / page)
-srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(
-    type("Q", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *_: None}), directory=str(ROOT)))
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_): pass
+    def translate_path(self, path):
+        base = WORK if path.startswith(("/node_modules/", "/.work/")) else ROOT
+        f = (base / unquote(path.split("?")[0]).lstrip("/")).resolve()
+        return str(f) if f.is_relative_to(base.resolve()) else str(base / "__denied__")
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 errors = []

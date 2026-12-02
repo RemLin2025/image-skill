@@ -5,8 +5,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 tmp = Path(tempfile.mkdtemp())
 skills = tmp / "skills"; shutil.copytree(HERE.parent, skills / "image-prefs")
-for s in ("generate-free-image", "generate-free-3d", "generate-image"):
-    (skills / s).mkdir(parents=True)
 P = skills / "image-prefs" / "scripts" / "prefs.py"
 env = {**os.environ, "IMAGE_PREFS_HOME": str(tmp / "home")}
 
@@ -54,6 +52,8 @@ assert "neon/synthwave" in r and "harmful > helpful" in r, r
 run(projB, "status", "G-01", "dormant")
 assert "[G-01]" not in run(projB, "show", "--skill", "generate-free-image")
 assert "dormant" in run(projB, "review")
+
+assert (tmp / "home" / ".claude" / "image-lessons" / "generate-free-image.md").exists()  # lessons live outside the plugin
 
 # forget deletes; unknown id fails cleanly; hand-written lines survive edits
 gfile = tmp / "home" / ".claude" / "image-prefs.md"

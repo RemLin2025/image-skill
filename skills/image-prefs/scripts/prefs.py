@@ -14,13 +14,13 @@ Everything is human-readable markdown. Each command edits ONE entry; files are n
   prefs.py history --tags a,b                    past events with those tags, grouped by project (for promotion)
   prefs.py review                                every entry by scope, with flags (stale, harmful>helpful, conflicts)
 
-Files: <skill>/LESSONS.md, <project>/.claude/image-prefs.md, ~/.claude/image-prefs.md, ~/.claude/image-feedback-log.md
+Files (all outside the plugin, so updates never wipe them):
+  ~/.claude/image-lessons/<skill>.md, <project>/.claude/image-prefs.md, ~/.claude/image-prefs.md, ~/.claude/image-feedback-log.md
 (IMAGE_PREFS_HOME overrides ~ for tests.)
 """
 import argparse, datetime, os, re, subprocess, sys
 from pathlib import Path
 
-SKILLS_DIR = Path(__file__).resolve().parent.parent.parent
 SKILL_CODES = {"generate-free-image": "IMG", "generate-free-3d": "3D", "generate-image": "AI"}
 HOME = Path(os.environ.get("IMAGE_PREFS_HOME", Path.home())) / ".claude"
 TODAY = datetime.date.today().isoformat()
@@ -38,7 +38,7 @@ def project_root():
 
 def files():
     """(scope, path, id_prefix) for every store, narrowest scope first."""
-    out = [("skill", SKILLS_DIR / s / "LESSONS.md", c) for s, c in SKILL_CODES.items()]
+    out = [("skill", HOME / "image-lessons" / f"{s}.md", c) for s, c in SKILL_CODES.items()]
     out += [("project", project_root() / ".claude" / "image-prefs.md", "P"), ("global", HOME / "image-prefs.md", "G")]
     return out
 
@@ -96,7 +96,7 @@ def next_id(prefix, entries):
 
 def store_for(scope, skill):
     for s, path, prefix in files():
-        if s == scope and (scope != "skill" or path.parent.name == skill):
+        if s == scope and (scope != "skill" or path.stem == skill):
             return path, prefix
     sys.exit(f"Unknown scope/skill: {scope} {skill}")
 
@@ -173,7 +173,7 @@ def show_entry(e):
 def cmd_show(a):
     any_ = False
     for scope, path, _ in files():
-        if scope == "skill" and path.parent.name != a.skill:
+        if scope == "skill" and path.stem != a.skill:
             continue
         _, entries = parse(path)
         live = [e for e in entries if e.get("status", "active") == "active"

@@ -9,7 +9,7 @@ description: Review and manage what the image skills have learned. Covers skill 
 
 | What | Where | Scope |
 |---|---|---|
-| Skill lessons (defects) | `<skill>/LESSONS.md` (IDs `IMG-`, `3D-`, `AI-`) | One skill; committed with the repo |
+| Skill lessons (defects) | `~/.claude/image-lessons/<skill>.md` (IDs `IMG-`, `3D-`, `AI-`) | One skill, all projects |
 | Project preferences | `<project>/.claude/image-prefs.md` (`P-`) | This project only |
 | Global preferences | `~/.claude/image-prefs.md` (`G-`) | All projects |
 | Feedback log | `~/.claude/image-feedback-log.md` | Evidence for promoting preferences |

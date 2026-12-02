@@ -1,0 +1,12 @@
+{
+  "name": "remlin-image-skill",
+  "description": "Frank's image-generation skills for Claude",
+  "owner": { "name": "Frank (RemLin2025)" },
+  "plugins": [
+    {
+      "name": "image-skill",
+      "source": "./",
+      "description": "Free design + 3D image skills, a paid AI image skill, and feedback learning"
+    }
+  ]
+}
