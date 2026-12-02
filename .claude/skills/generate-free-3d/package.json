@@ -1,0 +1,6 @@
+{
+  "name": "generate-free-3d",
+  "private": true,
+  "description": "three.js for the generate-free-3d skill (served to the headless browser from node_modules/)",
+  "dependencies": { "three": "^0.187.0" }
+}

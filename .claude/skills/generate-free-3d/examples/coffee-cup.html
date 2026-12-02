@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+import { THREE, createStudio, lensCamera, frame, keyLight, shadowCatcher, contactShadow, gradientBackdrop, noiseTexture, renderStill } from '/lib/studio.js';
+const { renderer, scene } = createStudio({ toneMapping: 'neutral', exposure: 1.05, environmentIntensity: 0.9 });
+scene.background = gradientBackdrop('#efe7dc', '#cfc3b3');
+
+const V = (x, y) => new THREE.Vector2(x, y);
+const glaze = new THREE.MeshPhysicalMaterial({ color: '#f4f0ea', roughness: 0.32, roughnessMap: noiseTexture({ repeat: 6 }), clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
+// Cup: one closed lathe profile (outer wall → rounded lip → inner wall), so the rim catches a highlight.
+const cupProfile = [V(0,0.02),V(0.30,0.02),V(0.34,0),V(0.40,0.02),V(0.40,0.06),V(0.52,0.18),V(0.62,0.40),V(0.665,0.62),V(0.68,0.80),V(0.69,0.83),V(0.675,0.845),V(0.655,0.83),V(0.64,0.62),V(0.60,0.42),V(0.50,0.22),V(0.30,0.12),V(0,0.11)];
+const cup = new THREE.Mesh(new THREE.LatheGeometry(cupProfile, 160), glaze);
+const handle = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.62,0.66,0),new THREE.Vector3(0.86,0.70,0),new THREE.Vector3(0.90,0.46,0),new THREE.Vector3(0.62,0.30,0)]), 64, 0.045, 24), glaze);
+const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.645, 128), new THREE.MeshPhysicalMaterial({ color: '#2a1206', roughness: 0.12, envMapIntensity: 0.12 }));
+coffee.rotation.x = -Math.PI / 2; coffee.position.y = 0.70; // envMapIntensity low: flat dark liquids otherwise mirror the bright studio ceiling and read grey
+const crema = new THREE.Mesh(new THREE.RingGeometry(0.585, 0.645, 128), new THREE.MeshPhysicalMaterial({ color: '#5a3518', roughness: 0.45 }));
+crema.rotation.x = -Math.PI / 2; crema.position.y = 0.701;
+const saucerProfile = [V(0,0),V(0.55,0),V(0.60,0.015),V(0.62,0.03),V(0.98,0.10),V(1.03,0.125),V(1.02,0.14),V(0.97,0.125),V(0.60,0.06),V(0,0.05)];
+const saucer = new THREE.Mesh(new THREE.LatheGeometry(saucerProfile, 160), glaze);
+const set = new THREE.Group();
+for (const m of [cup, handle, coffee, crema]) m.position.y += 0.06; // cup sits in the saucer well
+set.add(saucer, cup, handle, coffee, crema); handle.rotation.y = -0.5;
+set.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+scene.add(set);
+
+shadowCatcher(scene, { opacity: 0.42 }); contactShadow(scene, { radius: 1.12, opacity: 0.5 });
+keyLight(scene, { azimuth: -50, elevation: 48, intensity: 2.6, size: 1.6, target: [0, 0.4, 0], shadowSpan: 2.5 });
+const cam = lensCamera(85);
+frame(cam, set, { azimuth: -18, elevation: 24, fill: 0.72 });
+await renderStill(renderer, scene, cam, { frames: 64 });
+</script></body></html>
