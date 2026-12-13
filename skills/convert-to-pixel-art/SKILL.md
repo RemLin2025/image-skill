@@ -1,9 +1,9 @@
 ---
-name: "pixel-art"
-description: FREE image to pixel art converter with no AI image model. Turns a photo, drawing or logo into true pixel art (equal square pixels, limited colors) with presets for a faithful conversion, a black-outlined cutout, a die-cut sticker and a game sprite, can take its colors from a reference image or palette, and can copy another pixel art's line style (colored inner lines, rim lines, feature contours). Use when the user wants to pixelate an image, make pixel art, an 8-bit, 16-bit or retro version of a picture, a pixel sticker, or a sprite from a photo, or types /pixel-art. Not for inventing a new picture from a text description (that is /generate-image or /generate-free-image).
+name: convert-to-pixel-art
+description: FREE image to pixel art converter with no AI image model. Turns a photo, drawing or logo into true pixel art (equal square pixels, limited colors) with presets for a faithful conversion, a black-outlined cutout, a die-cut sticker and a game sprite, can take its colors from a reference image or palette, and can copy another pixel art's line style (colored inner lines, rim lines, feature contours). Use when the user wants to pixelate an image, make pixel art, an 8-bit, 16-bit or retro version of a picture, a pixel sticker, or a sprite from a photo, or types /convert-to-pixel-art. Not for inventing new pixel art from a text description (that is /generate-free-pixel).
 ---
 
-# pixel-art
+# convert-to-pixel-art
 
 `scripts/pixel.py` does the conversion. Your job is the part a script can't do: ask for the right inputs, look at the cutout and the result, and fix what's wrong. `SKILL_DIR` is this folder.
 

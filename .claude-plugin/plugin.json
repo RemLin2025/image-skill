@@ -1,7 +1,7 @@
 {
   "name": "image-skill",
-  "version": "1.2.0",
-  "description": "Image generation that doesn't look AI-made: free code-drawn designs and 3D renders, a paid AI-model skill, and feedback learning that separates mistakes, taste and intent.",
+  "version": "1.3.0",
+  "description": "Image generation that doesn't look AI-made: free code-drawn designs, 3D renders and pixel art, a paid AI-model skill, and feedback learning that separates mistakes, taste and intent.",
   "author": { "name": "Frank (RemLin2025)" },
   "repository": "https://github.com/RemLin2025/image-skill",
   "license": "MIT"

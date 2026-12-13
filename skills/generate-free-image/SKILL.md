@@ -1,6 +1,6 @@
 ---
 name: generate-free-image
-description: FREE image generation with no AI image model. Designs logos, wordmarks, posters, quote cards, social graphics, covers, banners and wallpapers by writing HTML/CSS/SVG and rendering it to PNG in headless Chrome, then critiquing and refining the render. Use when the user asks to design, make or generate a logo, poster, card, banner, cover or other designed graphic, or types /generate-free-image. Costs nothing and runs locally. Not for photos or realistic scenes (that is /generate-image, which is paid) or 3D renders (/generate-free-3d).
+description: FREE image generation with no AI image model. Designs logos, wordmarks, posters, quote cards, social graphics, covers, banners and wallpapers by writing HTML/CSS/SVG and rendering it to PNG in headless Chrome, then critiquing and refining the render. Use when the user asks to design, make or generate a logo, poster, card, banner, cover or other designed graphic, or types /generate-free-image. Costs nothing and runs locally. Not for photos or realistic scenes (that is /generate-image, which is paid) 3D renders (/generate-free-3d) or pixel art (/generate-free-pixel).
 ---
 
 # generate-free-image

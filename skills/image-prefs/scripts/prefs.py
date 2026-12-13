@@ -21,7 +21,7 @@ Files (all outside the plugin, so updates never wipe them):
 import argparse, datetime, os, re, subprocess, sys
 from pathlib import Path
 
-SKILL_CODES = {"generate-free-image": "IMG", "generate-free-3d": "3D", "generate-image": "AI"}
+SKILL_CODES = {"generate-free-image": "IMG", "generate-free-3d": "3D", "generate-image": "AI", "generate-free-pixel": "PX"}
 HOME = Path(os.environ.get("IMAGE_PREFS_HOME", Path.home())) / ".claude"
 TODAY = datetime.date.today().isoformat()
 STALE_DAYS = 180
