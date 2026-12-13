@@ -1,12 +1,13 @@
 # Claude image skills
 
-Three Claude Code skills for making images. Two are free and draw with code; one is paid and uses the best AI image models.
+Claude Code skills for making images. Three are free and run on your machine; one is paid and uses the best AI image models.
 
 | Command | Cost | How it works | Use it for |
 |---|---|---|---|
 | `/generate-free-image` | Free | Claude designs in HTML/CSS/SVG, renders to PNG in headless Chrome | Logos, wordmarks, posters, quote cards, social graphics, covers |
 | `/generate-free-3d` | Free | Claude builds a three.js scene with studio lighting, renders one still | 3D product shots, objects, 3D icons, wallpapers |
 | `/generate-image` | Paid (~$0.01–0.21/image) | Claude writes the prompt and picks a model via OpenRouter (GPT Image, Nano Banana, FLUX, Seedream, Recraft SVG) | Photoreal, people, food, illustration, editing a photo |
+| `/pixel-art` | Free | Converts your image to true pixel art (equal square pixels, limited colors) in Python | 8-bit/16-bit versions of photos, pixel stickers, game sprites |
 | `/image-prefs` | Free | Review what the skills have learned; forget, narrow, promote or demote it | Keeping Claude's memory of your taste honest |
 
 The paid skill only runs when you type `/generate-image`, so Claude never spends money on its own.
@@ -44,7 +45,7 @@ python3 -m pip install playwright pillow numpy        # add --break-system-packa
 python3 -m playwright install chromium
 echo 'export OPENROUTER_API_KEY=sk-or-...' >> ~/.zshrc  # only for the paid skill
 ```
-three.js installs itself on the first 3D render (needs Node). Plugin skills are namespaced: `/image-skill:generate-free-image`, `/image-skill:generate-free-3d`, `/image-skill:generate-image`, `/image-skill:image-prefs`. Asking normally ("design me a poster…") works too.
+three.js installs itself on the first 3D render (needs Node). `/pixel-art` also needs `python3 -m pip install scipy opencv-python-headless scikit-learn`, plus `"rembg[cpu]"` for cutouts. Plugin skills are namespaced: `/image-skill:generate-free-image`, `/image-skill:generate-free-3d`, `/image-skill:generate-image`, `/image-skill:pixel-art`, `/image-skill:image-prefs`. Asking normally ("design me a poster…") works too.
 
 Updating the plugin never touches what it learned: lessons, preferences and the log all live in `~/.claude/` (see below), and three.js lives in `~/.cache/claude-image-skills/`.
 
@@ -62,6 +63,7 @@ skills/
   generate-free-image/  SKILL.md · scripts/render.py, proof.py · fonts/ (15 curated OFL families)
   generate-free-3d/     SKILL.md · lib/studio.js · scripts/render.py, proof.py · examples/coffee-cup.html
   generate-image/       SKILL.md · scripts/generate.py (OpenRouter, stdlib only)
+  pixel-art/            SKILL.md · scripts/pixel.py, style.py (+ test_pixel.py)
   image-prefs/          SKILL.md · FEEDBACK.md (protocol) · scripts/prefs.py (+ test) · evals/feedback-cases.md
 ```
 What the skills learn lives outside the plugin: `~/.claude/image-lessons/<skill>.md` (mistakes), `~/.claude/image-prefs.md` (global taste), `<project>/.claude/image-prefs.md` (project taste), `~/.claude/image-feedback-log.md` (evidence).
