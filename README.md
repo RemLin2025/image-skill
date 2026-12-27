@@ -11,11 +11,11 @@ Claude Code skills for making images. Four are free and run on your machine; one
 | `/convert-to-pixel-art` | Free | Converts your image to true pixel art (equal square pixels, limited colors) in Python | 8-bit/16-bit versions of photos, pixel stickers, sprites from a photo |
 | `/image-prefs` | Free | Review what the skills have learned; forget, narrow, promote or demote it | Keeping Claude's memory of your taste honest |
 
-The paid skill only runs when you type `/generate-image`, so Claude never spends money on its own.
+Two skills are manual and only run when you type them: `/generate-image`, so Claude never spends money on its own, and `/generate-free-image`.
 
 ## Why these look better than "AI-generated"
 
-Every skill runs the same loop: **concept → build → render → look at it → critique against a checklist → refine (2–3 passes)**. The free design skill also proofs each image at 64/32/16px and in pure black and white, and bans the usual AI defaults: purple gradients, Inter, centered-everything, clip-art pictograms, thin border frames. The research behind the rules is in `docs/research.md`.
+Every skill runs the same loop: **concept → build → render → look at it → critique against a checklist → refine (2–3 passes)**. The free design skill compares ideas in words, builds the best one, then spends its passes on finishing it, and checks for the usual AI defaults such as purple gradients, Inter and thin border frames. The research behind the rules is in `docs/research.md`.
 
 ## Learning from your feedback (without overfitting)
 
@@ -46,7 +46,7 @@ python3 -m pip install playwright pillow numpy        # add --break-system-packa
 python3 -m playwright install chromium
 echo 'export OPENROUTER_API_KEY=sk-or-...' >> ~/.zshrc  # only for the paid skill
 ```
-three.js installs itself on the first 3D render (needs Node). `/convert-to-pixel-art` also needs `python3 -m pip install scipy opencv-python-headless scikit-learn`, plus `"rembg[cpu]"` for cutouts. Plugin skills are namespaced: `/image-skill:generate-free-image`, `/image-skill:generate-free-3d`, `/image-skill:generate-image`, `/image-skill:generate-free-pixel`, `/image-skill:convert-to-pixel-art`, `/image-skill:image-prefs`. Asking normally ("design me a poster…") works too.
+three.js installs itself on the first 3D render (needs Node). `/convert-to-pixel-art` also needs `python3 -m pip install scipy opencv-python-headless scikit-learn`, plus `"rembg[cpu]"` for cutouts. Plugin skills are namespaced: `/image-skill:generate-free-image`, `/image-skill:generate-free-3d`, `/image-skill:generate-image`, `/image-skill:generate-free-pixel`, `/image-skill:convert-to-pixel-art`, `/image-skill:image-prefs`. For the non-manual skills, asking normally ("render a 3D mug…") works too.
 
 Updating the plugin never touches what it learned: lessons, preferences and the log all live in `~/.claude/` (see below), and three.js lives in `~/.cache/claude-image-skills/`.
 
