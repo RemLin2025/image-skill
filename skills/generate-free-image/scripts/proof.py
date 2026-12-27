@@ -5,7 +5,7 @@ Also prints luminance stats so flat, dark or blown-out renders are caught even w
 """
 import argparse
 import numpy as np
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw
 
 ap = argparse.ArgumentParser()
 ap.add_argument("images", nargs="+")
@@ -16,6 +16,8 @@ ROW, PAD = 360, 24
 rows = []
 for i, path in enumerate(a.images):
     im = Image.open(path).convert("RGBA")
+    if im.getchannel("A").getextrema()[0] == 0:  # transparent: judge the mark, not the empty canvas around it
+        im = im.crop(im.getchannel("A").getbbox())
     flat = Image.new("RGB", im.size, "white"); flat.paste(im, mask=im.split()[3])
     lum = np.asarray(flat.convert("L"), dtype=float) / 255
     print(f"[{i + 1}] {path}: {im.width}x{im.height}  mean={lum.mean():.2f}  std={lum.std():.2f}  "
@@ -26,7 +28,9 @@ for i, path in enumerate(a.images):
     for s in (64, 32, 16):  # true-size thumbnail, then shown 4x (nearest) so the 32/16px read is visible
         t = flat.copy(); t.thumbnail((s, s), Image.LANCZOS)
         cells.append(t.resize((t.width * (4 if s < 64 else 2), t.height * (4 if s < 64 else 2)), Image.NEAREST))
-    bw = ImageOps.grayscale(full).point(lambda v: 0 if v < 128 else 255).convert("RGB")
+    # Distance from the background colour, so a mid-tone accent on the mark stays visible.
+    px = np.asarray(full, dtype=int); far = np.abs(px - px[0, 0]).max(axis=2) > 60
+    bw = Image.fromarray(np.where(far, 0, 255).astype("uint8")).convert("RGB")
     cells.append(bw)
     w = sum(c.width for c in cells) + PAD * (len(cells) + 1)
     row = Image.new("RGB", (w, ROW + 2 * PAD + 20), (236, 236, 236))

@@ -1,11 +1,12 @@
 ---
 name: generate-free-image
-description: FREE image generation with no AI image model. Designs logos, wordmarks, posters, quote cards, social graphics, covers, banners and wallpapers by writing HTML/CSS/SVG and rendering it to PNG in headless Chrome, then critiquing and refining the render. Use when the user asks to design, make or generate a logo, poster, card, banner, cover or other designed graphic, or types /generate-free-image. Costs nothing and runs locally. Not for photos or realistic scenes (that is /generate-image, which is paid) 3D renders (/generate-free-3d) or pixel art (/generate-free-pixel).
+description: FREE image generation with no AI image model. Designs logos, wordmarks, posters, quote cards, social graphics, covers, banners and wallpapers by writing HTML/CSS/SVG and rendering it to PNG in headless Chrome, then critiquing and refining the render. Use only when the user types /generate-free-image. Costs nothing and runs locally. Not for photos or realistic scenes (that is /generate-image, which is paid) 3D renders (/generate-free-3d) or pixel art (/generate-free-pixel).
+disable-model-invocation: true
 ---
 
 # generate-free-image
 
-Designed graphics built from code: HTML/CSS for type-heavy pieces, inline SVG for marks. Crisp text and exact geometry, no model artifacts. What decides quality here is **having an idea and refusing defaults**, not the drawing library. A generic result ("a cup drawn from ellipses + 'Coffee' in a serif + a thin border on beige") is a failure even if it is clean.
+Designed graphics built from code: HTML/CSS for type-heavy pieces, inline SVG for drawings and marks. Two things decide quality: **an idea people get at first glance, and enough craft that it looks finished.** A clever idea drawn thinly loses to an ordinary idea drawn well. Clean but empty is a failure too.
 
 ## Setup (first run only)
 
@@ -18,30 +19,36 @@ Scripts live in `scripts/` next to this file (`SKILL_DIR` below = this folder).
 
 ## Workflow
 
-1. **Brief.** Pull out the subject, the literal text, the format/size and any constraints. Missing a brand name, palette or style? Invent sensible ones and say what you assumed in your final reply. Don't stop to ask unless the request is unusable. Then load preferences (see **Learning from feedback**).
-2. **Three concepts, different in idea.** Write one sentence each, e.g. "a C whose counter is a coffee bean". At least two must not be a literal picture of the product. Colour or font swaps don't count as different concepts.
-3. **Spec each concept** (keep it in your head, don't write a file). Fill in:
-   - 4–6 named colours in OKLCH
-   - 1–2 fonts from the list below
-   - grid and margins
-   - the single focal element
-   Check the spec against **Banned defaults** before writing any code.
-4. **Build** each concept as a standalone HTML file from the template below. Render it:
+1. **Brief.** Pull out the subject, the literal text, the format and size, and any constraints. If something is missing, choose sensibly and say so at the end. Don't stop to ask unless the request is unusable. Then load preferences (see **Learning from feedback**).
+2. **Ideas, in words only.** Write 3 one-sentence ideas that differ in idea, not colour. Don't build them all: save the effort for finishing one. Pick with these tests:
+   - **Instant:** would a stranger name the subject from the picture alone, in one second?
+   - **Specific:** does it use facts only this brief has (its name, number, date, place)? The more facts the picture itself carries, the better.
+   - **No wrong reading:** what else could it look like (another symbol, a sign, a letter)? If something else comes to mind first, drop it.
+
+   A literal picture of the subject is fine, and often best, when one twist makes it this brief's own. Plain subject with no twist is generic. Twist with no recognizable subject is a puzzle.
+3. **Build** the chosen idea as one HTML file from the template below. If two ideas are truly tied, rough out both and choose by looking.
    ```bash
-   python3 SKILL_DIR/scripts/render.py concept1.html concept1.png --size 1080x1080
+   python3 SKILL_DIR/scripts/render.py page.html out.png --size 1080x1080 --scale 1
    ```
-   Add `--transparent` for logos on no background. The default output is 2× (`--scale 2`).
-5. **Proof and critique.** Make a contact sheet, then **look at it**:
-   ```bash
-   python3 SKILL_DIR/scripts/proof.py concept1.png concept2.png concept3.png -o proof.png
-   ```
-   - Score every concept against the **Critique checklist** and pick the best one.
-   - Judge as a strict art director who didn't make it. Don't defend your own work.
-6. **Refine** the winner for 2–3 passes. Each pass fixes the worst 1–3 failures, and it removes or adjusts elements rather than adding new ones. Re-render and re-proof after every pass. Stop when the checklist passes.
-7. **Deliver.**
-   - Always: the final PNG, plus a one-line concept, any assumptions and the `Applied / Skipped` line.
-   - For logos, also: a transparent PNG and the `.svg` source.
-   - Don't dump your reasoning or the rejected concepts unless asked. Mention the runner-up in one line if it was close.
+   `--scale 1` gives exactly the size asked for. Use `--scale 2` only when no exact pixel size was given. Add `--transparent` for logos on no background.
+4. **Look at the full render**, not only a thumbnail. Zoom into the focal element. Repeat the **No wrong reading** test on the drawing, since some only appear once it's drawn.
+5. **Fix, then finish.** Up to 3 passes:
+   - First fix anything broken: see **Mistakes to catch**.
+   - Then ask "what still looks unfinished?" and work on that. The answer may be to add, redraw or remove. Default to improving the weakest part, not deleting it.
+   - Stop when the **Final check** passes.
+6. **Deliver.** The PNG, a one-line concept, any assumptions and the `Applied / Skipped` line. For logos, also a transparent PNG and the `.svg`. Don't dump your reasoning.
+
+## Finish: what separates done from flat
+
+Match the finish to the piece. Posters, covers, wallpapers and social graphics need all of this; logos need only the logo rules.
+
+- **Draw the focal element properly.** Build it in layers: base shape → parts → a shadow tone → a highlight → small true details. Use the things a person would notice if they were missing (a guitar has frets and tuning pegs, a leaf has a midrib).
+- **Vary natural things.** Repeated items (leaves, stones, clouds, petals) need uneven size, angle and spacing. Perfect rings and grids look machine-placed. Man-made things stay exact.
+- **Make detail carry meaning.** Prefer detail that adds a fact or strengthens the idea over decoration.
+- **Give large flat areas something quiet to do** when they feel empty: a tonal shift, a pattern taken from the subject, a texture, a crop. Leave the space alone when it frames the focal point.
+- **Use the canvas.** The focal element usually fills 50–80% of the width, or is cropped on purpose. A small object in the middle of a plain field looks like a placeholder.
+- **Rank the facts.** After the title, give the one fact that would make someone act (free, the date) more weight or the accent colour. Don't set every fact the same.
+- **Shading and gradients are allowed** when they describe light, material or depth. Keep them in one style: two or three crisp tones usually beat heavy shadows and fake texture on every object, which look dated.
 
 ## Learning from feedback (follow `SKILL_DIR/../image-prefs/FEEDBACK.md`)
 
@@ -83,33 +90,33 @@ Optional grain, only for posters and backgrounds, never on logos or small text: 
 
 ## Medium rules
 
-- **Type-heavy pieces** (posters, quote cards, social posts): HTML + CSS grid. Use real CSS: `letter-spacing`, `text-wrap: balance`, `font-variation-settings`, `linear-gradient(in oklch, …)`, `mix-blend-mode`.
-- **Marks and icons**: inline SVG on a 100×100 viewBox.
-  - Build from a few circles, arcs and rects whose sizes share a ratio (a construction grid).
-  - Make negative space with `<mask>` or `<clipPath>`, not by stacking shapes in the background colour.
-  - Use few paths. SVG quality falls apart as complexity rises.
-- **Never** draw an object out of many stacked primitives with no construction logic. That is the clip-art look.
+- **Type-heavy pieces:** HTML + CSS grid. Use `letter-spacing`, `text-wrap: balance`, `font-variation-settings`, `linear-gradient(in oklch, …)`, `mix-blend-mode`.
+- **Illustrations:** inline SVG. Generate repeated or irregular parts with a short seeded script in the page (never plain `Math.random()`), and use `clipPath` to keep shading inside shapes. Many shapes are fine when they form one believable object with one light direction.
+- **Text on a curve or tilt** must stay easy to read, with clear space from the lines around it.
 
-## Logo rules (Airey, *Logo Design Love*; Chermayeff & Geismar & Haviv)
+## Logo rules
 
-- **One idea.** It has to be describable in one sentence and recognizable from its silhouette alone.
-- **Relevant but not literal.** BMW's logo isn't a car. For a coffee shop, avoid "a cup with steam". Look for a letterform trick, a metaphor, or a negative-space double meaning.
-- **Black and white first.** Colour comes last. The mark must survive the proof sheet's 32px and 16px cells and the black/white cell.
-- **Wordmark:** a characterful face, tuned tracking, and ideally one customised detail that ties it to the symbol: a cut, a join, or a swapped glyph. Set a deliberate symbol-to-cap-height ratio in the lockup.
-- **Flat.** No shading, gradients or shadows inside the mark.
+- **One idea, seen instantly.** For a small business, a passer-by should know the trade from the mark. A recognizable object with one clever change usually beats an abstract symbol.
+- **Join the mark and the name.** They should feel like one idea, not a picture placed beside a word. If a joined lockup still isn't working after one pass, go back to a simple mark beside clear type.
+- **Test the wrong readings** (currency signs, warning signs, other brands, unintended letters). Read the name aloud exactly as drawn: a changed letter must still read as that letter.
+- **Flat and solid:** no gradients or shadows, no slivers, no shapes tapering to nothing. The mark alone works in one colour and at 32px (the full lockup needn't).
+- Fill the canvas with confidence: the lockup spans about 65–80% of the width.
+- Render the mark alone with `--transparent` and check that file with `proof.py`, which trims the empty space.
+- In the `.svg`, turn text into outlines so it doesn't depend on the font. Reading the bundled woff2 files with fontTools needs `pip install brotli`.
 
-## Typography (Butterick, *Practical Typography*)
+## Phone wallpaper rules
 
-- Kerning is always on.
-- All caps: +5–12% tracking (`letter-spacing: 0.08em`). Lowercase: no added tracking.
-- Large display type: tighten (−1% to −3%) and set `line-height` to 0.9–1.05.
-- Body and quotes: line-height 1.2–1.45, lines of 35–60 characters on cards (45–90 for reading text).
-- Use a modular scale (×1.333 or ×1.5). The hero is ≥ 2× the next size.
-- Margins are ≥ 6–8% of the short side. Nothing touches or crosses them.
-- Use curly quotes “ ” ‘ ’, real dashes – — and the ellipsis character …
-- Hang the opening quote mark outside the text block on quote cards.
-- Use one family, or two that are clearly distinct. Never combine bold and italic.
-- Center text sparingly; left-aligned or asymmetric layouts usually look more designed.
+- Keep the top third calm for the clock and the bottom tenth clear for controls. Calm means low contrast, not blank.
+- Words sit in the middle band, at least 8% from each side.
+
+## Typography
+
+- The title is the largest thing, at least 2× the next size, and usually spans most of the text width.
+- Large display type: tracking 0 to −3%, line-height 0.85–1.05. All-caps small text: +5–12%.
+- Reading text: line-height 1.2–1.45. Phone-viewed pieces: nothing under about 2.5% of the canvas width.
+- Margins at least 6% of the short side, unless something bleeds off on purpose.
+- Curly quotes, real dashes and the … character. Hang the opening quote mark on quote cards.
+- One family, or two that are clearly different. Pick by mood and don't reuse the same favourite.
 
 **Bundled fonts** (`font-family` names; all OFL; the variable ones accept any weight from 100–900):
 
@@ -131,55 +138,40 @@ Optional grain, only for posters and backgrounds, never on logos or small text: 
 | Big Shoulders Display | condensed industrial display; tall posters |
 | JetBrains Mono | code only. Don't use mono as a "tech vibe" label |
 
-Don't reach for the same favourite every time. Pick by mood, and justify the pick in the spec.
+Don't reach for the same favourite every time. Pick by mood.
 
 ## Colour
 
-- Build a palette of 4–6 named colours in **OKLCH**, so equal L reads as equal lightness.
-- Derive the hue from the subject. Roasted coffee suggests a deep red-brown and a crema gold, not generic beige.
-- Text vs background: ΔL ≥ 0.4, and WCAG contrast ≥ 4.5:1 (≥ 3:1 for display type).
-- At most one accent colour.
-- Use true black, or a clearly coloured dark. Avoid the #0a0a0a–#1a1a1a "fake black" band.
-- Don't put grey text on a coloured background. Use a dark shade of the background's own hue instead.
+- 3–6 main colours, plus shades of them for shading. Work in **OKLCH**.
+- Take hues from the subject, then push one: a confident background beats a pale, safe one.
+- One accent colour, used where you want the eye to go.
+- Text contrast at least 4.5:1 (3:1 for display type).
 
-## Banned defaults (each one is a sign "nobody chose this")
+## Mistakes to catch
 
-- **Palette:** a purple→blue gradient, cyan or neon on near-black, glow effects, gradient text, glassmorphism.
-- **Fonts:** Inter, Roboto, Arial, Helvetica, Open Sans, system-ui, or any default font with default tracking.
-- **Layout:**
-  - a thin decorative border frame
-  - a beige or cream background picked because it was the default
-  - everything centered and symmetric with uniform spacing
-  - icon above heading above caption
-  - the big-number hero
-- **Imagery:** a literal pictogram of the subject (cup = coffee, bulb = idea), objects stacked from primitives, sparkles, stars, drop shadows "for depth".
-- **Copy:** text that repeats what the image shows, all-caps eyebrow labels, "→" decorations, fake 01/02/03 numbering.
-- **Quality:** straight quotes or "--", text touching the margins, detail that vanishes at 32px.
+- **AI look:** purple-to-blue gradients, neon on near-black, glow on everything, glassmorphism, sparkles, a thin border frame, icon-over-heading-over-caption.
+- **Default choices:** Inter, Roboto, Arial or system fonts, unmodified beige backgrounds.
+- **Accidents:** clipped shapes, shadows or descenders, stray specks, near-miss alignments, text touching lines or edges, parts that hide other parts.
+- **Wrong facts:** check every word, number and date against the request. Don't invent facts.
+- **Logic slips:** if the picture shows a quantity, map or scale, it must agree with the text.
 
-## Critique checklist (yes/no, looking at the proof sheet)
+Break any of the style items when the brief calls for it.
 
-1. Is there one clear idea that can be said in one sentence?
-2. Does it read at 32px and in pure black/white? (Logos and icons must pass both.)
-3. Is it free of literal clip art and of every banned default?
-4. Is the type deliberate (face, tracking, kerning, curly quotes) and spelled exactly right?
-5. Is the hierarchy clear, with one dominant element ≥ 2× the next?
-6. Are the margins intentional, with no accidental tangents or near-misses?
-7. Does the palette have ≤ 6 colours, sufficient contrast and at most one accent?
-8. Are the edges crisp, the alignment exact and nothing clipped?
-9. Would a designer believe a person chose every element?
+## Final check (yes/no, looking at the full-size render)
 
-Not finished until every item passes. If it still fails after 3 refine passes, deliver the best version and say what's weak.
+1. Would a stranger name the subject in one second, with no wrong reading?
+2. Does the picture carry something only this brief has?
+3. Does the focal element look finished when you zoom in?
+4. Is there any area that looks empty rather than calm?
+5. Can you list the facts in order of importance just from their size and colour?
+6. Is every word exact, readable and clear of the edges and lines?
+7. Put next to a good designer's version, what would lose? Fix that if you have a pass left.
 
-## Sizes (CSS px for `--size`; output is 2×)
+If something still fails after 3 passes, deliver the best version and say what's weak.
 
-| Use | Size |
-|---|---|
-| Logo / square post | 1080x1080 |
-| Instagram portrait | 1080x1350 |
-| Story / reel / phone wallpaper | 1080x1920 |
-| Slide / YouTube / desktop | 1920x1080 |
-| Poster | 1200x1800 |
-| OG / link preview | 1200x630 |
+## Sizes (CSS px for `--size`)
+
+Square 1080x1080 · portrait post 1080x1350 · story or phone 1080x1920 · slide or desktop 1920x1080 · poster 1200x1800 · link preview 1200x630
 
 ## Guardrails
 
