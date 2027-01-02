@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Layered character</title>
+<meta name="claude:search" content="An illustrated character split into flat image layers floating at different depths in a 3D scene. The camera orbits to reveal the cutouts, then they line up into one drawing. Drag to orbit, tap to nudge, slide to pull the layers apart. Similar to a Live2D or 2.5D paper doll rig.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#37323a;color:#f2e8d2;font:16px/1.4 "Barlow",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100% - 32px));display:flex;gap:16px;align-items:center;padding:6px 8px 6px 18px;background:#211d26e6;border-radius:14px}
+label{display:flex;flex:1;min-width:0;gap:12px;align-items:center;font-size:15px;white-space:nowrap}
+input{flex:1;min-width:0;height:44px;accent-color:#e2ac45}
+button{height:44px;border:0;border-radius:9px;background:#e2ac45;color:#211d26;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;flex:none;width:88px;padding:0}
+:focus-visible{outline:3px solid #f2e8d2;outline-offset:2px}
+</style></head><body>
+<canvas id="c" role="img" aria-label="A character drawn as separate flat layers in 3D space. Drag to orbit, tap to nudge."></canvas>
+<div id="bar"><label for="depth">Layer depth<input id="depth" type="range" min="0" max="2.5" step="0.01" value="1"></label><button id="play" type="button">Pause</button></div>
+<script src="rig.js"></script>
+<script>
+{
+// Everything about one character lives in rig.js; this file is the engine and needs no edits.
+const RIG=window.RIG,parts=RIG.parts;
+document.title=RIG.title;document.getElementById('c').setAttribute('aria-label',RIG.label);
+// ---------- webgl ----------
+const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:true,alpha:false})||cv.getContext('webgl',{antialias:true,alpha:false});
+if(!gl)document.getElementById('bar').textContent='This browser has WebGL turned off, so the rig cannot draw.';
+else{
+const prog=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,'attribute vec4 p;attribute vec3 u;varying vec3 v;void main(){gl_Position=vec4(p.xy,0.,p.w);v=u;}'],[gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;uniform sampler2D t;uniform vec4 c;void main(){gl_FragColor=c.a>0.?vec4(c.rgb,1.)*c.a*v.z:texture2D(t,v.xy)*v.z;}']]){const s1=gl.createShader(t);gl.shaderSource(s1,s);gl.compileShader(s1);gl.attachShader(prog,s1)}
+gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer(),idx=gl.createBuffer(),uc=gl.getUniformLocation(prog,'c');gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+for(const[n,s,o]of[['p',4,0],['u',3,16]]){const l=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,28,o)}
+const N=22,ix=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i;ix.push(a,a+1,a+N+1,a+1,a+N+2,a+N+1)}
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.enable(gl.BLEND);
+const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+parts.sort((a,b)=>a.z-b.z);
+const load=p=>new Promise((ok,no)=>{const k=new Image();k.onerror=no;k.onload=()=>{
+ p.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,p.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,k);
+ for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);
+ const two=self.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext;if(two)gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,two?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+ if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4);ok()};k.src='parts/'+p.id+'.webp'});
+
+// ---------- motion ----------
+const[CX,CY]=RIG.centre,FLOOR=RIG.floor,[NX,NY]=RIG.neck,HIP=RIG.hips,D=3700,{sin,cos,abs,min,max,PI}=Math,clamp=(x,a,b)=>max(a,min(b,x)),ss=x=>(x=clamp(x,0,1),x*x*x*(x*(6*x-15)+10));
+const rot=(q,px,py,a)=>{const x=q[0]-px,y=q[1]-py,c=cos(a),s=sin(a);q[0]=px+x*c-y*s;q[1]=py+x*s+y*c};
+const hash=n=>{const v=sin(n*127.1+3)*43758.5453;return v-Math.floor(v)};
+// lower eyelid line of each eye; the open eye squashes down to it when she blinks
+const LID=RIG.lids;
+const LOOP=RIG.loop,keys=(t,K)=>{for(let i=1;i<K.length;i++)if(t<K[i][0]){const[a,b]=K[i-1],[c,d]=K[i];return b+(d-b)*ss((t-a)/(c-a))}return K[K.length-1][1]};
+const{yaw:YAW,zoom:ZOOM}=RIG.camera;
+let yaw=0,pitch=0,zoom=0,sway=0,sv=0,W,H,dpr,clock=0,auto=!matchMedia('(prefers-reduced-motion:reduce)').matches,still=!auto,frozen=false,script=0,drag=null,off=0,prev=0,back=null;
+const depth=document.getElementById('depth'),btn=document.getElementById('play');let s,ox,oy;
+function size(){dpr=min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;gl.viewport(0,0,cv.width,cv.height)}
+addEventListener('resize',size);size();
+// orbit + perspective. Parts are pre-scaled by (D-z)/D so that head-on they line up exactly.
+let cyw,syw,cpt,spt,vi=0;const VB=new Float32Array(60000);
+function project(X,Y,Z){const x=X*cyw+Z*syw,z=-X*syw+Z*cyw,y=Y*cpt-z*spt,z2=Y*spt+z*cpt,w=(D-z2)/D;VB[vi++]=(x*s+ox*w)*2/W;VB[vi++]=-(y*s+oy*w)*2/H;VB[vi++]=0;VB[vi++]=w}
+const grid=[];for(let i=-14;i<=14;i++)for(let j=-14;j<14;j++){grid.push([i,j,i,j+1,i?0:1],[j,i,j+1,i,i?0:2])}
+// ---------- pose springs: [speed in rad/s, damping]; damping below 1 overshoots ----------
+const SP=RIG.springs;
+const X={},V_={};for(const k in SP)X[k]=V_[k]=0;
+const POSES=RIG.poses;   // [loop seconds, head tilt in radians]
+let goal=0,from=0,since=9,lastL=0,wait=1.2;
+function pose(a){from=goal;goal=a;since=0;V_.bob+=70}
+function springs(l,dt){
+ if(auto){for(const[a,b]of POSES)if(lastL<a&&l>=a)pose(b)}else if((wait-=dt)<0){wait=2.2+Math.random()*1.6;pose((goal>0?-1:1)*(.05+Math.random()*.045))}
+ lastL=l;since+=dt;
+ const n=Math.ceil(dt*240),h=dt/n;
+ for(let i=0;i<n;i++){
+  // wind up the wrong way for a fifth of a second, then go
+  const to={head:since<.2?from-.5*(goal-from):goal,lock:X.head,tip:X.lock,bangs:X.head,ahoge:X.head,back:X.head,ant:-X.head,cable:-X.head,arm:-X.head,bob:0};
+  for(const k in SP){const[w,z]=SP[k];V_[k]+=(w*w*(to[k]-X[k])-2*z*w*V_[k])*h}
+  for(const k in SP)X[k]+=V_[k]*h}}
+// the body leans against the head: most at the hips, less at the chest, none at the floor
+const lean=y=>-X.head*(y>HIP?150*sin(PI/2*clamp((FLOOR-y)/(FLOOR-HIP),0,1)):60+90*clamp((y-NY)/(HIP-NY),0,1));
+function draw(t,dt){
+ const l=(t-off)%LOOP;if(auto){yaw=keys(l,YAW);pitch=-.09*sin(clamp(abs(yaw),0,1.2)*1.2);zoom=keys(l,ZOOM)}
+ const vel=dt?clamp((yaw-prev)/dt,-4,4):0;prev=yaw;for(let i=0;i<4;i++){const h=dt/4;sv+=(-60*(sway-vel*17)-5*sv)*h;sway+=sv*h}
+ script=clamp(script+(auto||frozen?dt:-dt)*4,0,1); // the scripted face eases out when a drag interrupts it, and holds while paused
+ if(still)sway=0;else if(dt)springs(l,dt);
+ const fit=min((H-104)/(FLOOR+24),W/(RIG.width+30)),near=min(H/RIG.closeup[2],W/RIG.closeup[1]);s=fit+(near-fit)*zoom;ox=0;oy=(CY-RIG.closeup[0])*s*zoom-40*(1-zoom);
+ cyw=cos(yaw);syw=sin(yaw);cpt=cos(pitch);spt=sin(pitch);
+ const T=still?0:t,br=sin(T*1.9)*.5+.5,wind=sin(T*1.25)+.45*sin(T*2.7+1),gk=Math.floor(T/1.9),gf=ss((T-gk*1.9)/.13),gaze=(n,q)=>hash(n)<.3?0:(hash(n+q)*2-1),shot=still?0:script*keys(l,RIG.acting.window),mix=(a,b)=>still?0:a*(1-shot)+b*shot,
+  gx=mix(9*(gaze(gk-1,.37)*(1-gf)+gaze(gk,.37)*gf),keys(l,RIG.acting.gaze)),gy=mix(2.5*(gaze(gk-1,.71)*(1-gf)+gaze(gk,.71)*gf),0),
+  look=still?0:sin(T*.8)*.5+sin(yaw)*.7,tilt=.045+X.head+(still?0:sin(T*.95)*.008)-sway*.0009,ph=(T+1.2)%3.7,ph2=(T+1.2)%11.1,b1=max(0,1-abs(ph-.1)/.1),b2=max(0,1-abs(ph2-.42)/.1),b3=max(0,1-abs(since-.16)/.13),blink=still?0:min(1,1.4*max(since<1?0:b1,since<1?0:b2,b3)),grin=still?0:script*keys(l,RIG.acting.smile),shut=max(blink,grin);
+ gl.clearColor(.216,.196,.227,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ const spread=+depth.value*(1+.35*abs(syw));
+ // floor grid
+ for(let k=0;k<3;k++){vi=0;const G=240;for(const[a,b,c,d,m]of grid)if(m===k)for(const[x,z]of[[a,b],[c,d]]){project(x*G,FLOOR-CY,z*G);VB[vi++]=0;VB[vi++]=0;VB[vi++]=max(0,1-Math.hypot(x,z)/13.5)}
+  gl.uniform4f(uc,...[[.62,.57,.66,.34],[.78,.68,.32,.6],[.78,.36,.34,.6]][k]);gl.bufferData(gl.ARRAY_BUFFER,VB.subarray(0,vi),gl.DYNAMIC_DRAW);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.LINES,0,vi/7)}
+ gl.uniform4f(uc,0,0,0,0);
+ for(const p of parts){
+  const op=p.lids?+(shut>.88):p.eye?+(shut<=.88):p.smile!==undefined?+((grin>.88)==p.smile):1;if(!op)continue;
+  vi=0;const[a,b,c,d]=p.box,cx=(a+c)/2,hw=(c-a)/2;
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N,q=j/N,V=[a+(c-a)*u,b+(d-b)*q];
+   if(p.gaze)V[0]+=clamp(gx+(goal-X.head)*55*(1-shot),-10,10),V[1]+=gy;
+   if(p.eye){const[x,y,X,Y]=LID[V[0]<CX?0:1],m=y+(Y-y)*(V[0]-x)/(X-x);V[1]=m+(V[1]-m)*(1-.86*shut)}
+   if(p.hang){const[hx,hy,len,k]=p.hang,f=(V[1]-hy)/len;if(f>0)V[0]+=k*f*f*(still?0:wind*6+sin(T*2.1-f*2.4+p.z*.03)*6)-k*f*f*sway*.95;if(f>0&&p.lag){const[a,b]=p.lag;rot(V,hx,hy,(X[a]-X.head)*b*min(1,f)+(p.whip?(X.tip-X.lock)*p.whip*f*f:0))}}
+   if(p.hem){const f=max(0,(V[1]-p.hem[0])/p.hem[1]);V[0]+=f*f*((still?0:sin(T*1.5+p.z*.1)*6)-sway*.4)}
+   if(p.ant){const f=max(0,(p.ant[0]-V[1])/p.ant[1]);V[0]+=f*f*((still?0:sin(T*2.6)*5)+sway*.9+(X.ant+X.head)*330)}
+   if(p.swing)rot(V,...p.swing,(still?0:sin(T*1.7)*.02)+sway*.008-(X.cable+X.head)*1.5);
+   if(p.arm){const[ax,ay]=p.arm,f=clamp((V[1]-ay)/500,0,1);rot(V,ax,ay,((still?0:sin(T*1.1+(ax<CX?0:1))*.011)-sway*.0012-(X.arm+X.head)*.3)*f)}
+   if(p.head){V[0]+=look*(p.z-40)*.075;V[1]-=sin(T*.7)*(p.z-40)*.02*(still?0:1);rot(V,NX,NY,(tilt-.045)*(1-.75*clamp((V[1]-NY-40)/500,0,1)))}
+   const up=p.head||p.arm||p.breathe?clamp((HIP+150-V[1])/750,0,1)*br*7:0;V[1]-=up;if(p.chest&&!still)V[0]+=(V[0]-CX)*.008*br*sin(PI*clamp((V[1]-NY-90)/600,0,1));
+   const Y=p.rigid||V[1];V[0]+=(still?0:sin(T*.6)*3)*(FLOOR-Y)/1200+lean(Y);V[1]+=X.bob*clamp((FLOOR-V[1])/1400,0,1);
+   const[bx,bw]=p.bend||[cx,hw],n=(V[0]-bx)/bw,Z=(p.z-min(44,bw*.16)*n*n*(p.z<0?-1:1))*spread,m=(D-Z)/D;
+   project((V[0]-CX)*m,(V[1]-CY)*m,Z);VB[vi++]=u;VB[vi++]=q;VB[vi++]=op}
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindTexture(gl.TEXTURE_2D,p.tex);gl.bufferData(gl.ARRAY_BUFFER,VB.subarray(0,vi),gl.DYNAMIC_DRAW);gl.drawElements(gl.TRIANGLES,ix.length,gl.UNSIGNED_SHORT,0)}
+}
+// ---------- controls ----------
+const label=()=>btn.textContent=auto||back?'Pause':'Play';label();
+// Play eases the camera back to the front, then restarts the loop from there
+btn.onclick=()=>{if(auto||back){auto=false;back=null;frozen=true}else{still=frozen=false;back={y:yaw,p:pitch,z:zoom,t:0}}label()};
+let tap=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];tap=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;if(tap){if(Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<8)return;tap=null;auto=false;back=null;label()}yaw=clamp(yaw+(e.clientX-drag[0])*.006,-1.35,1.35);pitch=clamp(pitch-(e.clientY-drag[1])*.003,-.3,.12);drag=[e.clientX,e.clientY]};
+cv.onpointerup=()=>{if(tap&&!still&&!frozen){const d=tap[0]<W/2?1:-1;V_.head+=d*1.1;V_.ahoge+=d*3;V_.ant-=d*1.5;V_.bob+=130;since=.05;from=goal}drag=tap=null};
+cv.onpointercancel=()=>drag=tap=null;
+let last=0;let sim=0;window.rigStep=d=>draw(sim+=d,d);window.rigSeek=x=>{window.held=true;auto=true;still=false;for(let k=max(0,x-4);k<=x;k+=1/60)draw(k,1/60);sim=x};
+const start=()=>(function tick(n){requestAnimationFrame(tick);if(window.held)return;const dt=min(.05,(n-last)/1000||0);last=n;
+ if(back){back.t+=dt/.9;const k=1-ss(back.t);yaw=back.y*k;pitch=back.p*k;zoom=back.z*k;if(back.t>=1){back=null;auto=true;off=clock+dt}}
+ if(!frozen)clock+=dt;draw(clock,frozen?0:dt)})(0);
+Promise.all(parts.map(load)).then(()=>{window.ready=true;start()},()=>document.getElementById('bar').textContent='The character images did not load. Reload the page to try again.');
+}
+}
+</script></body></html>
