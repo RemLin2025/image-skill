@@ -1,6 +1,6 @@
 # Claude image skills
 
-Claude Code skills for making images. Four are free and run on your machine; one is paid and uses the best AI image models.
+Claude Code skills for making images. Most are free and run on your machine; `/generate-image` is paid, and `/layered-character-rig` needs about three paid images per character.
 
 | Command | Cost | How it works | Use it for |
 |---|---|---|---|
@@ -9,9 +9,10 @@ Claude Code skills for making images. Four are free and run on your machine; one
 | `/generate-image` | Paid (~$0.01–0.21/image) | Claude writes the prompt and picks a model via OpenRouter (GPT Image, Nano Banana, FLUX, Seedream, Recraft SVG) | Photoreal, people, food, illustration, editing a photo |
 | `/generate-free-pixel` | Free | Claude places every pixel in a text grid with a hand-built palette, renders it to PNG | Original sprites, game items, pixel icons, tiles, small scenes |
 | `/convert-to-pixel-art` | Free | Converts your image to true pixel art (equal square pixels, limited colors) in Python | 8-bit/16-bit versions of photos, pixel stickers, sprites from a photo |
+| `/layered-character-rig` | ~3 paid images, the rest free | Splits a character into flat layers in 3D, with springy head tilts, blinks and hair follow-through, as an interactive web page | Live2D-style or 2.5D characters for games, sites and reels |
 | `/image-prefs` | Free | Review what the skills have learned; forget, narrow, promote or demote it | Keeping Claude's memory of your taste honest |
 
-The paid skill only runs when you type `/generate-image`, so Claude never spends money on its own.
+The skills that cost money only run when you type `/generate-image` or `/layered-character-rig`, so Claude never spends money on its own.
 
 ## Why these look better than "AI-generated"
 
@@ -46,7 +47,7 @@ python3 -m pip install playwright pillow numpy        # add --break-system-packa
 python3 -m playwright install chromium
 echo 'export OPENROUTER_API_KEY=sk-or-...' >> ~/.zshrc  # only for the paid skill
 ```
-three.js installs itself on the first 3D render (needs Node). `/convert-to-pixel-art` also needs `python3 -m pip install scipy opencv-python-headless scikit-learn`, plus `"rembg[cpu]"` for cutouts. Plugin skills are namespaced: `/image-skill:generate-free-image`, `/image-skill:generate-free-3d`, `/image-skill:generate-image`, `/image-skill:generate-free-pixel`, `/image-skill:convert-to-pixel-art`, `/image-skill:image-prefs`. Asking normally ("design me a poster…") works too.
+three.js installs itself on the first 3D render (needs Node). `/convert-to-pixel-art` also needs `python3 -m pip install scipy opencv-python-headless scikit-learn`, plus `"rembg[cpu]"` for cutouts. `/layered-character-rig` also needs `python3 -m pip install scipy opencv-python-headless scikit-image torch`. Plugin skills are namespaced: `/image-skill:generate-free-image`, `/image-skill:generate-free-3d`, `/image-skill:generate-image`, `/image-skill:generate-free-pixel`, `/image-skill:convert-to-pixel-art`, `/image-skill:layered-character-rig`, `/image-skill:image-prefs`. Asking normally ("design me a poster…") works too.
 
 Updating the plugin never touches what it learned: lessons, preferences and the log all live in `~/.claude/` (see below), and three.js lives in `~/.cache/claude-image-skills/`.
 
@@ -58,6 +59,7 @@ Updating the plugin never touches what it learned: lessons, preferences and the 
 - `/generate-image a cozy bookstore café on a rainy evening, 16:9`
 - `/generate-free-pixel a 32x32 knight sprite holding a lantern`
 - `/convert-to-pixel-art make my dog photo into a pixel sticker`
+- `/layered-character-rig a lighthouse keeper with a swinging lantern`
 
 ## Layout
 
@@ -68,8 +70,9 @@ skills/
   generate-image/       SKILL.md · scripts/generate.py (OpenRouter, stdlib only)
   generate-free-pixel/  SKILL.md · scripts/pixel.py (+ test_pixel.py)
   convert-to-pixel-art/ SKILL.md · scripts/pixel.py, style.py (+ test_pixel.py)
+  layered-character-rig/ SKILL.md · references/ · assets/ (page engine + example) · scripts/ (+ test_rig.py)
   image-prefs/          SKILL.md · FEEDBACK.md (protocol) · scripts/prefs.py (+ test) · evals/feedback-cases.md
 ```
 What the skills learn lives outside the plugin: `~/.claude/image-lessons/<skill>.md` (mistakes), `~/.claude/image-prefs.md` (global taste), `<project>/.claude/image-prefs.md` (project taste), `~/.claude/image-feedback-log.md` (evidence).
 
-Inspired by [hassancs91/claude-image-generation](https://github.com/hassancs91/claude-image-generation), rewritten from scratch. Bundled fonts are SIL OFL 1.1 (see `fonts/OFL.txt`).
+Inspired by [hassancs91/claude-image-generation](https://github.com/hassancs91/claude-image-generation), rewritten from scratch. Bundled fonts are SIL OFL 1.1 (see `fonts/OFL.txt`). `/layered-character-rig` downloads the anime model from [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3).
